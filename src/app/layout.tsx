@@ -1,6 +1,8 @@
 
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
+import { Header } from "@/components/layout/header";
+import { Footer } from "@/components/layout/footer";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -21,8 +23,7 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "Click Booster",
     title: "Click Booster | Digital Growth Solutions",
-    description:
-      "Turn Your Business Potential Into Digital Growth.",
+    description: "Turn Your Business Potential Into Digital Growth.",
   },
 };
 
@@ -34,7 +35,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={plusJakartaSans.variable}>
+        <Header />
         {children}
+        <Footer />
       </body>
     </html>
   );
