@@ -1,14 +1,7 @@
 
 import Link from "next/link";
 import { Container } from "@/components/ui/container";
-
-const footerLinks = [
-  { label: "Home", href: "/" },
-  { label: "Services", href: "/#services" },
-  { label: "Portfolio", href: "/#portfolio" },
-  { label: "About", href: "/#about" },
-  { label: "Contact", href: "/#contact" },
-];
+import { navigation } from "@/config/navigation";
 
 export function Footer() {
   return (
@@ -35,7 +28,7 @@ export function Footer() {
             </h2>
 
             <nav className="flex flex-wrap gap-x-6 gap-y-3">
-              {footerLinks.map((item) => (
+              {navigation.map((item) => (
                 <Link
                   key={item.label}
                   href={item.href}

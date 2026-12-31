@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -19,9 +20,7 @@ export async function generateMetadata({
 }: Props): Promise<Metadata> {
   const { slug } = await params;
 
-  const service = websiteServices.find(
-    (item) => item.slug === slug,
-  );
+  const service = websiteServices.find((item) => item.slug === slug);
 
   if (!service) {
     return {
@@ -43,18 +42,21 @@ export async function generateMetadata({
   };
 }
 
-export default async function WebsiteServicePage({
-  params,
-}: Props) {
+async function ServiceContent({ params }: Props) {
   const { slug } = await params;
-
-  const service = websiteServices.find(
-    (item) => item.slug === slug,
-  );
+  const service = websiteServices.find((item) => item.slug === slug);
 
   if (!service) {
     notFound();
   }
 
   return <ServiceDetailTemplate service={service} />;
+}
+
+export default function WebsiteServicePage({ params }: Props) {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-white" />}>
+      <ServiceContent params={params} />
+    </Suspense>
+  );
 }
