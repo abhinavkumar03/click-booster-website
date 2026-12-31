@@ -19,6 +19,8 @@ const services = [
       "Modern, responsive and SEO-friendly websites designed to build credibility and turn visitors into enquiries.",
     icon: Globe,
     tags: ["Business Websites", "Custom Websites", "Landing Pages"],
+    href: "/services/website-development",
+    ctaLabel: "Explore Service",
   },
   {
     number: "02",
@@ -27,14 +29,18 @@ const services = [
       "Custom web applications and mobile app solutions built around your business processes and customer needs.",
     icon: Code2,
     tags: ["Web Applications", "Mobile Apps", "Custom Software"],
+    href: "/#contact",
+    ctaLabel: "Discuss Your Project",
   },
-  {
+    {
     number: "03",
     title: "Meta & Paid Advertising",
     description:
       "Strategic ad campaigns that help you reach relevant audiences and generate qualified business enquiries.",
     icon: Megaphone,
     tags: ["Facebook Ads", "Instagram Ads", "Lead Generation"],
+    href: "/#contact",
+    ctaLabel: "Discuss Your Project",
   },
   {
     number: "04",
@@ -43,6 +49,8 @@ const services = [
       "Improve your website's search visibility and help potential customers discover your business organically.",
     icon: Search,
     tags: ["Technical SEO", "On-page SEO", "Local SEO"],
+    href: "/#contact",
+    ctaLabel: "Discuss Your Project",
   },
   {
     number: "05",
@@ -51,6 +59,8 @@ const services = [
       "Build a consistent brand presence with planned content, creative posts and audience-focused social strategies.",
     icon: Smartphone,
     tags: ["Content Strategy", "Social Media", "Brand Presence"],
+    href: "/#contact",
+    ctaLabel: "Discuss Your Project",
   },
   {
     number: "06",
@@ -59,6 +69,8 @@ const services = [
       "Create engaging visual content for your brand, social platforms, advertising campaigns and promotions.",
     icon: Video,
     tags: ["Reels", "Ad Creatives", "Promotional Videos"],
+    href: "/#contact",
+    ctaLabel: "Discuss Your Project",
   },
 ];
 
@@ -119,13 +131,12 @@ export function ServicesSection() {
                 ))}
               </div>
 
-              <Link
-                href="/#contact"
+              <Link href={service.href}
                 className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[var(--color-primary)] transition group-hover:text-[var(--color-pink)]"
-              >
-                Discuss Your Project
+                >
+                {service.ctaLabel}
                 <ArrowUpRight size={17} />
-              </Link>
+                </Link>
             </article>
           );
         })}
