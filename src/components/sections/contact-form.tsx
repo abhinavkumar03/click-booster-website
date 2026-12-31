@@ -12,16 +12,46 @@ import {
 const inputClass =
   "mt-2 w-full rounded-xl border border-[var(--color-border)] bg-white px-4 py-3 text-sm text-[var(--color-primary)] outline-none transition placeholder:text-slate-400 focus:border-[var(--color-blue)] focus:ring-2 focus:ring-blue-100";
 
-const labelClass = "text-sm font-semibold text-[var(--color-primary)]";
+const labelClass =
+  "text-sm font-semibold text-[var(--color-primary)]";
+
+function getCookie(name: string): string {
+  if (typeof document === "undefined") return "";
+
+  const cookie = document.cookie
+    .split("; ")
+    .find((item) => item.startsWith(`${name}=`));
+
+  return cookie ? decodeURIComponent(cookie.split("=").slice(1).join("=")) : "";
+}
+
+function getTrackingData() {
+  const params = new URLSearchParams(window.location.search);
+
+  return {
+    utm_source: params.get("utm_source") || "",
+    utm_medium: params.get("utm_medium") || "",
+    utm_campaign: params.get("utm_campaign") || "",
+    utm_content: params.get("utm_content") || "",
+    utm_term: params.get("utm_term") || "",
+
+    landing_page: window.location.href,
+    referrer: document.referrer,
+
+    fbp: getCookie("_fbp"),
+    fbc: getCookie("_fbc"),
+  };
+}
 
 export function ContactForm() {
   const [serverError, setServerError] = useState("");
+  const [submitted, setSubmitted] = useState(false);
 
   const {
     register,
     handleSubmit,
     reset,
-    formState: { errors, isSubmitting, isSubmitSuccessful },
+    formState: { errors, isSubmitting },
   } = useForm<LeadFormValues>({
     resolver: zodResolver(leadSchema),
     defaultValues: {
@@ -39,36 +69,44 @@ export function ContactForm() {
     setServerError("");
 
     try {
-      const response = await fetch("/api/leads", {
+      const payload = {
+        ...values,
+        ...getTrackingData(),
+      };
+
+      const response = await fetch("/api/contact", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(values),
+        body: JSON.stringify(payload),
       });
 
       const result = await response.json();
 
-      if (!response.ok) {
+      if (!response.ok || !result.success) {
         throw new Error(
-          result.message || "Unable to submit your enquiry. Please try again.",
+          result.message ||
+            "Unable to submit your enquiry. Please try again."
         );
       }
 
+      // Show success only after the database confirms insertion.
+      setSubmitted(true);
       reset();
 
-      // Meta Pixel Lead tracking will be added after backend confirmation
+      // Existing Meta Pixel event listener can respond to this event.
       window.dispatchEvent(new Event("lead-submitted"));
     } catch (error) {
       setServerError(
         error instanceof Error
           ? error.message
-          : "Something went wrong. Please try again.",
+          : "Something went wrong. Please try again."
       );
     }
   };
 
-  if (isSubmitSuccessful) {
+  if (submitted) {
     return (
       <div
         role="status"
@@ -77,13 +115,19 @@ export function ContactForm() {
         <h3 className="text-2xl font-bold text-green-800">
           Thank you for contacting us!
         </h3>
+
         <p className="mt-3 leading-7 text-green-700">
           Your enquiry has been submitted successfully. Our team will
           review your requirements and get back to you.
         </p>
+
         <button
           type="button"
-          onClick={() => reset()}
+          onClick={() => {
+            setSubmitted(false);
+            setServerError("");
+            reset();
+          }}
           className="mt-6 font-bold text-green-800 underline"
         >
           Submit another enquiry
@@ -93,7 +137,11 @@ export function ContactForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      className="space-y-5"
+      noValidate
+    >
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <label htmlFor="name" className={labelClass}>
@@ -198,12 +246,18 @@ export function ContactForm() {
         >
           <option value="">Select your approximate budget</option>
           <option value="Below ₹10,000">Below ₹10,000</option>
-          <option value="₹10,000 - ₹25,000">₹10,000 - ₹25,000</option>
-          <option value="₹25,000 - ₹50,000">₹25,000 - ₹50,000</option>
+          <option value="₹10,000 - ₹25,000">
+            ₹10,000 - ₹25,000
+          </option>
+          <option value="₹25,000 - ₹50,000">
+            ₹25,000 - ₹50,000
+          </option>
           <option value="₹50,000 - ₹1,00,000">
             ₹50,000 - ₹1,00,000
           </option>
-          <option value="Above ₹1,00,000">Above ₹1,00,000</option>
+          <option value="Above ₹1,00,000">
+            Above ₹1,00,000
+          </option>
           <option value="Not decided">Not decided</option>
         </select>
       </div>
@@ -246,7 +300,10 @@ export function ContactForm() {
       </div>
 
       {serverError && (
-        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+        <p
+          role="alert"
+          className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
+        >
           {serverError}
         </p>
       )}
