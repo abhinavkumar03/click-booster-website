@@ -1,5 +1,10 @@
 
 import type { Metadata } from "next";
+import { JsonLd } from "@/components/seo/json-ld";
+import {
+  getOrganizationSchema,
+  getWebsiteSchema,
+} from "@/lib/structured-data";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
@@ -14,16 +19,18 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   metadataBase: new URL("https://clickboosteragency.com"),
   title: {
-    default: "Click Booster | Digital Growth Solutions",
+    default: "Click Booster | Digital Marketing & Development Agency",
     template: "%s | Click Booster",
   },
   description:
-    "Click Booster helps businesses grow through website development, digital marketing, SEO and creative solutions.",
+    "Website development, Meta Ads, SEO, social media management and creative services for businesses.",
   openGraph: {
     type: "website",
     siteName: "Click Booster",
-    title: "Click Booster | Digital Growth Solutions",
-    description: "Turn Your Business Potential Into Digital Growth.",
+    title: "Click Booster | Digital Marketing & Development Agency",
+    description:
+      "Turn Your Business Potential Into Digital Growth.",
+    url: "https://clickboosteragency.com",
   },
 };
 
@@ -35,6 +42,8 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={plusJakartaSans.variable}>
+        <JsonLd data={getOrganizationSchema()} />
+        <JsonLd data={getWebsiteSchema()} />
         <Header />
         {children}
         <Footer />

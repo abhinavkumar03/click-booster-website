@@ -5,6 +5,7 @@ import { ArrowUpRight, CheckCircle2, Globe } from "lucide-react";
 import { websiteServices } from "@/data/website-services";
 import { Button } from "@/components/ui/button";
 import { Section } from "@/components/ui/section";
+import { siteConfig } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Website Development Services",
@@ -14,6 +15,25 @@ export const metadata: Metadata = {
     canonical: "/services/website-development",
   },
 };
+
+export function getServiceSchema(service: {
+  title: string;
+  shortDescription: string;
+  url: string;
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    name: service.title,
+    description: service.shortDescription,
+    url: service.url,
+    provider: {
+      "@type": "Organization",
+      name: siteConfig.name,
+      url: siteConfig.url,
+    },
+  };
+}
 
 export default function WebsiteDevelopmentPage() {
   return (

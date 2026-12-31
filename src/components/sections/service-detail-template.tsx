@@ -9,6 +9,8 @@ import {
 import type { WebsiteService } from "@/data/website-services";
 import { Button } from "@/components/ui/button";
 import { Section } from "@/components/ui/section";
+import { JsonLd } from "@/components/seo/json-ld";
+import { getServiceSchema } from "@/lib/structured-data";
 
 type Props = {
   service: WebsiteService;
@@ -17,7 +19,13 @@ type Props = {
 export function ServiceDetailTemplate({ service }: Props) {
   return (
     <main>
-      {/* Hero */}
+        <JsonLd
+        data={getServiceSchema({
+            title: service.title,
+            shortDescription: service.shortDescription,
+            slug: `https://clickboosteragency.com/services/website-development/${service.slug}`,
+        })}
+        />      {/* Hero */}
       <Section
         className="bg-[var(--color-surface)]"
         containerClassName="max-w-4xl text-center"

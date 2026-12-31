@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { JsonLd } from "@/components/seo/json-ld";
+import { getServiceSchema } from "@/lib/structured-data";
 import {
   ArrowLeft,
   ArrowRight,
@@ -20,6 +22,13 @@ export function GeneralServiceTemplate({
 }) {
   return (
     <>
+      <JsonLd
+        data={getServiceSchema({
+            title: service.title,
+            shortDescription: service.shortDescription,
+            slug: `https://clickboosteragency.com/services/${service.slug}`,
+        })}
+        />
       <Section background="dark" className="pt-16 pb-20 md:pt-24 md:pb-28">
         <Container>
           <Link
