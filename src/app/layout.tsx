@@ -5,6 +5,7 @@ import {
   getOrganizationSchema,
   getWebsiteSchema,
 } from "@/lib/structured-data";
+import { MetaPixel } from "@/components/analytics/meta-pixel";
 import { MetaPixelEvents } from "@/components/analytics/meta-pixel-events";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { Header } from "@/components/layout/header";
@@ -45,6 +46,7 @@ export default function RootLayout({
       <body className={plusJakartaSans.variable}>
         <JsonLd data={getOrganizationSchema()} />
         <JsonLd data={getWebsiteSchema()} />
+        <MetaPixel />
         <MetaPixelEvents />
         <Header />
         {children}
