@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { getDb, hasDbConfig } from "@/lib/db";
 import { leadSchema } from "@/lib/validations/lead";
+import { sendLeadEmails } from "@/lib/email";
 
 const MAX_REQUEST_SIZE = 16 * 1024;
 const RATE_LIMIT = 5;
@@ -230,6 +231,24 @@ export async function POST(request: NextRequest) {
         nullable(data.fbc),
       ]
     );
+
+    const emailResults = await sendLeadEmails({
+    name: data.name,
+    email: data.email,
+    phone: data.phone,
+    service: data.service,
+    budget: data.budget,
+    message: data.message,
+    }).catch((error) => {
+    console.error("Lead email delivery failed:", error);
+
+    return {
+        adminSent: false,
+        customerSent: false,
+    };
+    });
+
+    console.info("Lead email delivery status:", emailResults);
 
     return NextResponse.json(
       {
