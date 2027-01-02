@@ -72,3 +72,7 @@ CREATE TABLE lead_audit_logs (
     INDEX idx_audit_lead_id (lead_id),
     INDEX idx_audit_created_at (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE lead_audit_logs
+ADD COLUMN new_status VARCHAR(30) DEFAULT NULL
+AFTER previous_status;

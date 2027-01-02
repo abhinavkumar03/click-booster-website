@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { cookies } from "next/headers";
 import { getDb } from "@/lib/db";
 import {
   getAdminCookieName,
@@ -20,112 +21,156 @@ type RouteContext = {
 
 export async function PATCH(
   request: NextRequest,
-  context: RouteContext,
+  context: { params: Promise<{ id: string }> }
 ) {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(getAdminCookieName())?.value;
+
+  if (!token || !(await verifyAdminSession(token))) {
+    return NextResponse.json(
+      { error: "Unauthorized." },
+      { status: 401 }
+    );
+  }
+
+  const origin = request.headers.get("origin");
+
+  if (origin !== new URL(request.url).origin) {
+    return NextResponse.json(
+      { error: "Invalid request origin." },
+      { status: 403 }
+    );
+  }
+
+  const { id } = await context.params;
+
+  if (!/^[1-9]\d{0,19}$/.test(id)) {
+    return NextResponse.json(
+      { error: "Invalid lead ID." },
+      { status: 400 }
+    );
+  }
+
+  let body: unknown;
+
   try {
-    // Verify admin session.
-    const token = request.cookies.get(getAdminCookieName())?.value;
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { error: "Invalid JSON body." },
+      { status: 400 }
+    );
+  }
 
-    if (!token || !(await verifyAdminSession(token))) {
-      return NextResponse.json(
-        { message: "Unauthorized." },
-        { status: 401 },
-      );
-    }
+  const allowedStatuses = [
+    "new",
+    "contacted",
+    "qualified",
+    "converted",
+    "lost",
+  ];
 
-    // Validate request origin.
-    const origin = request.headers.get("origin");
-    const requestOrigin = new URL(request.url).origin;
+  if (
+    typeof body !== "object" ||
+    body === null ||
+    !("status" in body) ||
+    typeof body.status !== "string" ||
+    !allowedStatuses.includes(body.status)
+  ) {
+    return NextResponse.json(
+      { error: "Invalid lead status." },
+      { status: 400 }
+    );
+  }
 
-    if (!origin || origin !== requestOrigin) {
-      return NextResponse.json(
-        { message: "Invalid request." },
-        { status: 403 },
-      );
-    }
+  const newStatus = body.status;
+  const performedBy = process.env.ADMIN_EMAIL;
 
-    const { id } = await context.params;
+  if (!performedBy) {
+    return NextResponse.json(
+      { error: "Admin configuration error." },
+      { status: 500 }
+    );
+  }
 
-    if (!/^[1-9]\d{0,19}$/.test(id)) {
-      return NextResponse.json(
-        { message: "Invalid lead ID." },
-        { status: 400 },
-      );
-    }
+  const connection = await getDb().getConnection();
 
-    const contentType = request.headers.get("content-type");
+  try {
+    await connection.beginTransaction();
 
-    if (!contentType?.includes("application/json")) {
-      return NextResponse.json(
-        { message: "Invalid request format." },
-        { status: 415 },
-      );
-    }
-
-    const body: unknown = await request.json();
-
-    if (
-      !body ||
-      typeof body !== "object" ||
-      !("status" in body) ||
-      typeof body.status !== "string" ||
-      !ALLOWED_STATUSES.includes(
-        body.status as (typeof ALLOWED_STATUSES)[number],
-      )
-    ) {
-      return NextResponse.json(
-        { message: "Invalid lead status." },
-        { status: 400 },
-      );
-    }
-
-    const db = getDb();
-
-    const [result] = await db.execute(
-    `UPDATE leads
-    SET status = ?
-    WHERE id = ? AND deleted_at IS NULL`,
-    [body.status, id],
+    const [rows] = await connection.execute(
+      `SELECT id, status
+       FROM leads
+       WHERE id = ? AND deleted_at IS NULL
+       FOR UPDATE`,
+      [id]
     );
 
-    const affectedRows = (
-      result as { affectedRows: number }
-    ).affectedRows;
+    const leads = rows as Array<{
+      id: number;
+      status: string;
+    }>;
 
-    if (affectedRows === 0) {
-      const [rows] = await db.execute(
-      `SELECT id FROM leads
-      WHERE id = ? AND deleted_at IS NULL
-      LIMIT 1`,
-      [id],
+    if (leads.length === 0) {
+      await connection.rollback();
+
+      return NextResponse.json(
+        { error: "Lead not found." },
+        { status: 404 }
       );
-
-      if ((rows as { id: number }[]).length === 0) {
-        return NextResponse.json(
-          { message: "Lead not found." },
-          { status: 404 },
-        );
-      }
     }
 
-    return NextResponse.json(
-      {
+    const previousStatus = leads[0].status;
+
+    // Do not create an audit entry if the status hasn't changed.
+    if (previousStatus === newStatus) {
+      await connection.commit();
+
+      return NextResponse.json({
         success: true,
-        message: "Lead status updated successfully.",
-      },
-      {
-        headers: {
-          "Cache-Control": "private, no-store, max-age=0",
-        },
-      },
+        message: "Status is already up to date.",
+      });
+    }
+
+    await connection.execute(
+      `UPDATE leads
+       SET status = ?
+       WHERE id = ? AND deleted_at IS NULL`,
+      [newStatus, id]
     );
+
+    await connection.execute(
+      `INSERT INTO lead_audit_logs
+       (lead_id, action, previous_status, new_status, performed_by)
+       VALUES (?, ?, ?, ?, ?)`,
+      [
+        id,
+        "status_changed",
+        previousStatus,
+        newStatus,
+        performedBy,
+      ]
+    );
+
+    await connection.commit();
+
+    return NextResponse.json({
+      success: true,
+      message: "Lead status updated successfully.",
+      previousStatus,
+      newStatus,
+    });
   } catch (error) {
-    console.error("Update lead status error:", error);
+    await connection.rollback();
+
+    console.error("Lead status update error:", error);
 
     return NextResponse.json(
-      { message: "Unable to update lead status." },
-      { status: 500 },
+      { error: "Unable to update lead status." },
+      { status: 500 }
     );
+  } finally {
+    connection.release();
   }
 }
 

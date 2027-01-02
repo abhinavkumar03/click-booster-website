@@ -11,6 +11,7 @@ import {
   Phone,
   CalendarDays,
   MessageSquare,
+  Download,
 } from "lucide-react";
 
 type LeadStatus =
@@ -220,48 +221,57 @@ export default function LeadDashboard() {
     }
     }
 
+    function handleExport() {
+        const params = new URLSearchParams();
+
+        if (search) params.set("search", search);
+        if (status) params.set("status", status);
+
+        window.location.href = `/api/admin/leads/export?${params.toString()}`;
+    }
+
     async function handleDeleteLead() {
-  if (!selectedLead || isDeleting) return;
+        if (!selectedLead || isDeleting) return;
 
-  const confirmed = window.confirm(
-    `Are you sure you want to delete the lead from ${selectedLead.full_name}?`,
-  );
+        const confirmed = window.confirm(
+            `Are you sure you want to delete the lead from ${selectedLead.full_name}?`,
+        );
 
-  if (!confirmed) return;
+        if (!confirmed) return;
 
-  setIsDeleting(true);
-  setDeleteError("");
+        setIsDeleting(true);
+        setDeleteError("");
 
-  try {
-    const response = await fetch(
-      `/api/admin/leads/${selectedLead.id}`,
-      {
-        method: "DELETE",
-        credentials: "same-origin",
-      },
-    );
+        try {
+            const response = await fetch(
+            `/api/admin/leads/${selectedLead.id}`,
+            {
+                method: "DELETE",
+                credentials: "same-origin",
+            },
+            );
 
-    const result = await response.json();
+            const result = await response.json();
 
-    if (response.status === 401) {
-      window.location.href = "/admin/login";
-      return;
+            if (response.status === 401) {
+            window.location.href = "/admin/login";
+            return;
+            }
+
+            if (!response.ok) {
+            throw new Error(result.message || "Unable to delete lead.");
+            }
+
+            setSelectedLead(null);
+            setRefreshKey((current) => current + 1);
+        } catch (err) {
+            setDeleteError(
+            err instanceof Error ? err.message : "Unable to delete lead.",
+            );
+        } finally {
+            setIsDeleting(false);
+        }
     }
-
-    if (!response.ok) {
-      throw new Error(result.message || "Unable to delete lead.");
-    }
-
-    setSelectedLead(null);
-    setRefreshKey((current) => current + 1);
-  } catch (err) {
-    setDeleteError(
-      err instanceof Error ? err.message : "Unable to delete lead.",
-    );
-  } finally {
-    setIsDeleting(false);
-  }
-}
 
   function handleSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -362,13 +372,24 @@ export default function LeadDashboard() {
 
       {/* Leads table */}
       <div className="overflow-hidden rounded-xl border border-[var(--color-border)] bg-white shadow-[var(--shadow-card)]">
-        <div className="flex items-center justify-between border-b border-[var(--color-border)] px-5 py-4">
-          <h2 className="font-semibold text-[var(--color-primary)]">
-            Website Enquiries
-          </h2>
-          <span className="text-sm text-[var(--color-text-secondary)]">
-            {total} records
-          </span>
+        <div className="flex flex-col gap-3 border-b border-[var(--color-border)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <h2 className="font-semibold text-[var(--color-primary)]">
+                Website Enquiries
+                </h2>
+                <span className="text-sm text-[var(--color-text-secondary)]">
+                {total} records
+                </span>
+            </div>
+
+            <button
+                type="button"
+                onClick={handleExport}
+                className="flex items-center justify-center gap-2 rounded-lg border border-[var(--color-border)] px-4 py-2.5 text-sm font-semibold text-[var(--color-primary)] transition hover:bg-[var(--color-surface)]"
+            >
+                <Download size={17} />
+                Export CSV
+            </button>
         </div>
 
         {error && (
