@@ -1,11 +1,19 @@
-
 "use client";
 
 import Script from "next/script";
 
-const PIXEL_ID = "2144796076405156";
+const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 
 export function MetaPixel() {
+  if (!PIXEL_ID) {
+    if (process.env.NODE_ENV === "development") {
+      console.warn(
+        "NEXT_PUBLIC_META_PIXEL_ID is not set. Meta Pixel will not load."
+      );
+    }
+    return null;
+  }
+
   return (
     <>
       <Script
