@@ -57,3 +57,18 @@ CREATE TABLE admin_login_rate_limits (
     attempt_count INT UNSIGNED NOT NULL DEFAULT 1,
     INDEX idx_window_started_at (window_started_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE leads
+ADD COLUMN deleted_at TIMESTAMP NULL DEFAULT NULL,
+ADD INDEX idx_leads_deleted_at (deleted_at);
+
+CREATE TABLE lead_audit_logs (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    lead_id BIGINT UNSIGNED NOT NULL,
+    action VARCHAR(50) NOT NULL,
+    previous_status VARCHAR(30) DEFAULT NULL,
+    performed_by VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_audit_lead_id (lead_id),
+    INDEX idx_audit_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

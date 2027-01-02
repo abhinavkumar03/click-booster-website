@@ -106,6 +106,8 @@ export default function LeadDashboard() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [statusError, setStatusError] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   const fetchLeads = useCallback(async (signal: AbortSignal) => {
     setIsLoading(true);
@@ -217,6 +219,49 @@ export default function LeadDashboard() {
         setIsUpdatingStatus(false);
     }
     }
+
+    async function handleDeleteLead() {
+  if (!selectedLead || isDeleting) return;
+
+  const confirmed = window.confirm(
+    `Are you sure you want to delete the lead from ${selectedLead.full_name}?`,
+  );
+
+  if (!confirmed) return;
+
+  setIsDeleting(true);
+  setDeleteError("");
+
+  try {
+    const response = await fetch(
+      `/api/admin/leads/${selectedLead.id}`,
+      {
+        method: "DELETE",
+        credentials: "same-origin",
+      },
+    );
+
+    const result = await response.json();
+
+    if (response.status === 401) {
+      window.location.href = "/admin/login";
+      return;
+    }
+
+    if (!response.ok) {
+      throw new Error(result.message || "Unable to delete lead.");
+    }
+
+    setSelectedLead(null);
+    setRefreshKey((current) => current + 1);
+  } catch (err) {
+    setDeleteError(
+      err instanceof Error ? err.message : "Unable to delete lead.",
+    );
+  } finally {
+    setIsDeleting(false);
+  }
+}
 
   function handleSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -561,6 +606,22 @@ export default function LeadDashboard() {
                   {selectedLead.utm_campaign || "—"}
                 </DetailItem>
               </div>
+            </div>
+            <div className="mt-6 border-t border-gray-100 pt-5">
+            {deleteError && (
+                <p role="alert" className="mb-3 text-sm text-red-600">
+                {deleteError}
+                </p>
+            )}
+
+            <button
+                type="button"
+                onClick={handleDeleteLead}
+                disabled={isDeleting || isUpdatingStatus}
+                className="rounded-lg border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+                {isDeleting ? "Deleting..." : "Delete Lead"}
+            </button>
             </div>
           </div>
         </div>

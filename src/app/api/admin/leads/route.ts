@@ -57,7 +57,7 @@ export async function GET(request: NextRequest) {
     }
 
     const db = getDb();
-    const conditions: string[] = [];
+    const conditions: string[] = ["deleted_at IS NULL"];
     const values: (string | number)[] = [];
 
     const [statsRows] = await db.execute(
@@ -68,7 +68,8 @@ export async function GET(request: NextRequest) {
         SUM(status = 'qualified') AS qualified,
         SUM(status = 'converted') AS converted,
         SUM(status = 'lost') AS lost
-    FROM leads`,
+    FROM leads
+    WHERE deleted_at IS NULL`,
     );
 
     const rawStats = (statsRows as Record<string, number | string>[])[0];
