@@ -5,6 +5,8 @@ import {
   getOrganizationSchema,
   getWebsiteSchema,
 } from "@/lib/structured-data";
+import { Suspense } from "react";
+import { MetaPixelPageView } from "@/components/analytics/meta-pixel-page-view";
 import { MetaPixel } from "@/components/analytics/meta-pixel";
 import { MetaPixelEvents } from "@/components/analytics/meta-pixel-events";
 import { Plus_Jakarta_Sans } from "next/font/google";
@@ -48,6 +50,9 @@ export default function RootLayout({
         <JsonLd data={getWebsiteSchema()} />
         <MetaPixel />
         <MetaPixelEvents />
+        <Suspense fallback={null}>
+            <MetaPixelPageView />
+        </Suspense>
         <Header />
         {children}
         <Footer />
