@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  AlertTriangle,
   ChevronLeft,
   ChevronRight,
   History,
@@ -47,6 +48,8 @@ export default function DeletedLeadsDashboard() {
   const [error, setError] = useState("");
   const [restoringId, setRestoringId] = useState<number | null>(null);
   const [selectedLeadId, setSelectedLeadId] = useState<number | null>(null);
+  const [permanentlyDeletingId, setPermanentlyDeletingId] = 
+  useState<number | null>(null);
 
   const fetchDeletedLeads = useCallback(
     async (signal?: AbortSignal) => {
@@ -155,6 +158,61 @@ export default function DeletedLeadsDashboard() {
       setRestoringId(null);
     }
   }
+
+  async function handlePermanentDelete(lead: DeletedLead) {
+    const confirmation = window.prompt(
+        `This action cannot be undone.\n\nPermanently delete ${lead.full_name} and their stored lead information?\n\nType DELETE to confirm.`
+    );
+
+    if (confirmation !== "DELETE") {
+        return;
+    }
+
+    try {
+        setPermanentlyDeletingId(lead.id);
+        setError("");
+
+        const response = await fetch(
+        `/api/admin/leads/${lead.id}/permanent`,
+        {
+            method: "DELETE",
+        }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+        throw new Error(
+            result.error || "Unable to permanently delete lead."
+        );
+        }
+
+        setLeads((current) =>
+        current.filter((item) => item.id !== lead.id)
+        );
+
+        setPagination((current) => ({
+        ...current,
+        total: Math.max(0, current.total - 1),
+        }));
+
+        if (selectedLeadId === lead.id) {
+        setSelectedLeadId(null);
+        }
+
+        if (leads.length === 1 && page > 1) {
+        setPage((current) => current - 1);
+        }
+    } catch (err) {
+        setError(
+        err instanceof Error
+            ? err.message
+            : "Unable to permanently delete lead."
+        );
+    } finally {
+        setPermanentlyDeletingId(null);
+    }
+    }
 
   function formatDate(value: string) {
     const date = new Date(value);
@@ -338,6 +396,22 @@ export default function DeletedLeadsDashboard() {
                             <RotateCcw size={14} />
                           )}
                           Restore
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => handlePermanentDelete(lead)}
+                            disabled={
+                                restoringId === lead.id ||
+                                permanentlyDeletingId === lead.id
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                            {permanentlyDeletingId === lead.id ? (
+                                <Loader2 size={14} className="animate-spin" />
+                            ) : (
+                                <AlertTriangle size={14} />
+                            )}
+                            Delete Permanently
                         </button>
                       </div>
                     </td>

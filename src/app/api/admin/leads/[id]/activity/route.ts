@@ -35,17 +35,17 @@ export async function GET(
     const db = getDb();
 
     // Confirm the lead exists.
-    const [leadRows] = await db.execute(
-      `SELECT id FROM leads WHERE id = ? LIMIT 1`,
-      [id]
-    );
+    // const [leadRows] = await db.execute(
+    //   `SELECT id FROM leads WHERE id = ? LIMIT 1`,
+    //   [id]
+    // );
 
-    if ((leadRows as Array<{ id: number }>).length === 0) {
-      return NextResponse.json(
-        { error: "Lead not found." },
-        { status: 404 }
-      );
-    }
+    // if ((leadRows as Array<{ id: number }>).length === 0) {
+    //   return NextResponse.json(
+    //     { error: "Lead not found." },
+    //     { status: 404 }
+    //   );
+    // }
 
     // Retrieve the latest 100 activity records.
     const [activityRows] = await db.execute(
