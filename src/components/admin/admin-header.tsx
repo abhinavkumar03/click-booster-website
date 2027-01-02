@@ -65,6 +65,13 @@ export default function AdminHeader() {
             <span className="hidden sm:inline">Deleted Leads</span>
           </Link>
 
+          <Link
+            href="/admin/activity"
+            className="text-sm font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-primary)]"
+            >
+            Activity Log
+            </Link>
+
           <button
             type="button"
             onClick={handleLogout}
