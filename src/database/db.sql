@@ -50,3 +50,10 @@ COLLATE=utf8mb4_unicode_ci;
 
 -- reset the table
 DELETE FROM lead_rate_limits;
+
+CREATE TABLE admin_login_rate_limits (
+    ip_hash CHAR(64) NOT NULL PRIMARY KEY,
+    window_started_at DATETIME NOT NULL,
+    attempt_count INT UNSIGNED NOT NULL DEFAULT 1,
+    INDEX idx_window_started_at (window_started_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
