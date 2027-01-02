@@ -7,6 +7,9 @@ import {
 } from "@/lib/admin-auth";
 
 import AdminHeader from "@/components/admin/admin-header";
+import LeadDashboard from "@/components/admin/lead-dashboard";
+
+export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
   const cookieStore = await cookies();
@@ -25,22 +28,12 @@ export default async function AdminDashboardPage() {
           <h1 className="text-3xl font-bold text-[var(--color-primary)]">
             Lead Dashboard
           </h1>
-
           <p className="mt-2 text-sm text-[var(--color-text-secondary)]">
             Manage and track enquiries submitted through your website.
           </p>
         </div>
 
-        <div className="rounded-xl border border-[var(--color-border)] bg-white p-8 shadow-[var(--shadow-card)]">
-          <h2 className="text-lg font-semibold text-[var(--color-primary)]">
-            Dashboard access verified
-          </h2>
-
-          <p className="mt-2 text-sm text-[var(--color-text-secondary)]">
-            Your admin session is active. We will add lead statistics,
-            search, filters and lead management in the next steps.
-          </p>
-        </div>
+        <LeadDashboard />
       </div>
     </main>
   );

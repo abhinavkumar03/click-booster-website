@@ -60,6 +60,28 @@ export async function GET(request: NextRequest) {
     const conditions: string[] = [];
     const values: (string | number)[] = [];
 
+    const [statsRows] = await db.execute(
+    `SELECT
+        COUNT(*) AS total,
+        SUM(status = 'new') AS new,
+        SUM(status = 'contacted') AS contacted,
+        SUM(status = 'qualified') AS qualified,
+        SUM(status = 'converted') AS converted,
+        SUM(status = 'lost') AS lost
+    FROM leads`,
+    );
+
+    const rawStats = (statsRows as Record<string, number | string>[])[0];
+
+    const stats = {
+    total: Number(rawStats.total || 0),
+    new: Number(rawStats.new || 0),
+    contacted: Number(rawStats.contacted || 0),
+    qualified: Number(rawStats.qualified || 0),
+    converted: Number(rawStats.converted || 0),
+    lost: Number(rawStats.lost || 0),
+    };
+
     if (search) {
       conditions.push(
         "(full_name LIKE ? OR email LIKE ? OR phone LIKE ?)",
@@ -116,11 +138,12 @@ export async function GET(request: NextRequest) {
     {
         success: true,
         data: leadRows,
+        stats,
         pagination: {
-        page,
-        pageSize: PAGE_SIZE,
-        total,
-        totalPages,
+            page,
+            pageSize: PAGE_SIZE,
+            total,
+            totalPages,
         },
     },
     {
