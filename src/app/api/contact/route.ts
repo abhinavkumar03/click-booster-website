@@ -1,30 +1,139 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createHash } from "node:crypto";
 import { z } from "zod";
 
 import { getDb, hasDbConfig } from "@/lib/db";
 import { leadSchema } from "@/lib/validations/lead";
 
+const MAX_REQUEST_SIZE = 16 * 1024;
+const RATE_LIMIT = 5;
+
 const contactApiSchema = leadSchema.extend({
-  utm_source: z.string().max(255).optional().default(""),
-  utm_medium: z.string().max(255).optional().default(""),
-  utm_campaign: z.string().max(255).optional().default(""),
-  utm_content: z.string().max(255).optional().default(""),
-  utm_term: z.string().max(255).optional().default(""),
+  utm_source: z.string().trim().max(255).optional().default(""),
+  utm_medium: z.string().trim().max(255).optional().default(""),
+  utm_campaign: z.string().trim().max(255).optional().default(""),
+  utm_content: z.string().trim().max(255).optional().default(""),
+  utm_term: z.string().trim().max(255).optional().default(""),
 
-  landing_page: z.string().max(2048).optional().default(""),
-  referrer: z.string().max(2048).optional().default(""),
+  landing_page: z.string().trim().max(2048).optional().default(""),
+  referrer: z.string().trim().max(2048).optional().default(""),
 
-  fbp: z.string().max(255).optional().default(""),
-  fbc: z.string().max(255).optional().default(""),
+  fbp: z.string().trim().max(255).optional().default(""),
+  fbc: z.string().trim().max(255).optional().default(""),
 });
 
 function nullable(value?: string) {
   return value?.trim() || null;
 }
 
+function getClientIdentifier(request: NextRequest) {
+  const forwardedFor = request.headers.get("x-forwarded-for");
+  const realIp = request.headers.get("x-real-ip");
+
+  const ip = forwardedFor?.split(",")[0]?.trim() || realIp?.trim();
+
+  if (!ip) {
+    return null;
+  }
+
+  const secret = process.env.RATE_LIMIT_SECRET;
+
+  if (!secret) {
+    throw new Error("RATE_LIMIT_SECRET is not configured.");
+  }
+
+  return createHash("sha256").update(`${secret}:${ip}`).digest("hex");
+}
+
+async function checkRateLimit(
+  db: ReturnType<typeof getDb>,
+  ipHash: string
+) {
+  await db.execute(
+    `INSERT INTO lead_rate_limits (
+      ip_hash,
+      window_started_at,
+      request_count
+    )
+    VALUES (?, NOW(), 1)
+    ON DUPLICATE KEY UPDATE
+      request_count = IF(
+        window_started_at < DATE_SUB(NOW(), INTERVAL 15 MINUTE),
+        1,
+        request_count + 1
+      ),
+      window_started_at = IF(
+        window_started_at < DATE_SUB(NOW(), INTERVAL 15 MINUTE),
+        NOW(),
+        window_started_at
+      )`,
+    [ipHash]
+  );
+
+  const [rows] = await db.execute(
+    `SELECT request_count
+     FROM lead_rate_limits
+     WHERE ip_hash = ?`,
+    [ipHash]
+  );
+
+  const result = rows as Array<{ request_count: number }>;
+
+  return result[0]?.request_count ?? 0;
+}
+
 export async function POST(request: NextRequest) {
   try {
-    const body: unknown = await request.json();
+    const contentType = request.headers.get("content-type") || "";
+
+    if (!contentType.toLowerCase().includes("application/json")) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Invalid request format.",
+        },
+        { status: 415 }
+      );
+    }
+
+    const contentLength = Number(request.headers.get("content-length") || 0);
+
+    if (contentLength > MAX_REQUEST_SIZE) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Request is too large.",
+        },
+        { status: 413 }
+      );
+    }
+
+    const rawBody = await request.text();
+
+    if (new TextEncoder().encode(rawBody).length > MAX_REQUEST_SIZE) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Request is too large.",
+        },
+        { status: 413 }
+      );
+    }
+
+    let body: unknown;
+
+    try {
+      body = JSON.parse(rawBody);
+    } catch {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Invalid JSON request.",
+        },
+        { status: 400 }
+      );
+    }
+
     const validation = contactApiSchema.safeParse(body);
 
     if (!validation.success) {
@@ -49,8 +158,38 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const data = validation.data;
+    const ipHash = getClientIdentifier(request);
+
+    if (!ipHash) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Unable to process your request right now.",
+        },
+        { status: 503 }
+      );
+    }
+
     const db = getDb();
+    const requestCount = await checkRateLimit(db, ipHash);
+
+    if (requestCount > RATE_LIMIT) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "Too many enquiries from your connection. Please try again after 15 minutes.",
+        },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": "900",
+          },
+        }
+      );
+    }
+
+    const data = validation.data;
 
     await db.execute(
       `INSERT INTO leads (

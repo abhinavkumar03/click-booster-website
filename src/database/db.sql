@@ -37,3 +37,16 @@ ALTER TABLE leads
 ADD COLUMN budget VARCHAR(100) DEFAULT NULL AFTER service,
 ADD COLUMN consent TINYINT(1) NOT NULL DEFAULT 0 AFTER message,
 ADD COLUMN consent_at TIMESTAMP NULL DEFAULT NULL AFTER consent;
+
+
+CREATE TABLE lead_rate_limits (
+    ip_hash CHAR(64) NOT NULL PRIMARY KEY,
+    window_started_at DATETIME NOT NULL,
+    request_count INT UNSIGNED NOT NULL DEFAULT 1,
+    INDEX idx_window_started_at (window_started_at)
+) ENGINE=InnoDB
+DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_unicode_ci;
+
+-- reset the table
+DELETE FROM lead_rate_limits;
