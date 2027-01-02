@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import LeadActivity from "@/components/admin/lead-activity";
 import {
   Search,
   RefreshCw,
@@ -628,6 +629,7 @@ export default function LeadDashboard() {
                 </DetailItem>
               </div>
             </div>
+            <LeadActivity leadId={selectedLead.id} />
             <div className="mt-6 border-t border-gray-100 pt-5">
             {deleteError && (
                 <p role="alert" className="mb-3 text-sm text-red-600">
