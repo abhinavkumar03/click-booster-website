@@ -103,6 +103,9 @@ export default function LeadDashboard() {
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [statusError, setStatusError] = useState("");
 
   const fetchLeads = useCallback(async (signal: AbortSignal) => {
     setIsLoading(true);
@@ -150,7 +153,7 @@ export default function LeadDashboard() {
     } finally {
       if (!signal.aborted) setIsLoading(false);
     }
-  }, [page, search, status]);
+    }, [page, search, status, refreshKey]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -159,6 +162,61 @@ export default function LeadDashboard() {
 
     return () => controller.abort();
   }, [fetchLeads]);
+
+  async function handleStatusUpdate(newStatus: LeadStatus) {
+    if (!selectedLead || isUpdatingStatus) return;
+
+    setIsUpdatingStatus(true);
+    setStatusError("");
+
+    try {
+        const response = await fetch(
+        `/api/admin/leads/${selectedLead.id}`,
+        {
+            method: "PATCH",
+            headers: {
+            "Content-Type": "application/json",
+            },
+            credentials: "same-origin",
+            body: JSON.stringify({ status: newStatus }),
+        },
+        );
+
+        const result = await response.json();
+
+        if (response.status === 401) {
+        window.location.href = "/admin/login";
+        return;
+        }
+
+        if (!response.ok) {
+        throw new Error(result.message || "Unable to update lead status.");
+        }
+
+        setSelectedLead((current) =>
+        current ? { ...current, status: newStatus } : null,
+        );
+
+        setLeads((current) =>
+        current.map((lead) =>
+            lead.id === selectedLead.id
+            ? { ...lead, status: newStatus }
+            : lead,
+        ),
+        );
+
+        // Refresh statistics from the database.
+        setRefreshKey((current) => current + 1);
+    } catch (err) {
+        setStatusError(
+        err instanceof Error
+            ? err.message
+            : "Unable to update lead status.",
+        );
+    } finally {
+        setIsUpdatingStatus(false);
+    }
+    }
 
   function handleSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -438,9 +496,40 @@ export default function LeadDashboard() {
                 {selectedLead.budget || "Not provided"}
               </DetailItem>
 
-              <DetailItem label="Status">
-                {formatStatus(selectedLead.status)}
-              </DetailItem>
+              <div>
+                <label
+                    htmlFor="lead-status"
+                    className="mb-2 block text-xs font-medium text-gray-500"
+                >
+                    Lead Status
+                </label>
+
+                <select
+                    id="lead-status"
+                    value={selectedLead.status}
+                    disabled={isUpdatingStatus}
+                    onChange={(event) =>
+                    handleStatusUpdate(event.target.value as LeadStatus)
+                    }
+                    className="w-full rounded-lg border border-[var(--color-border)] bg-white px-3 py-2 text-sm font-medium text-[var(--color-primary)] outline-none focus:border-[var(--color-blue)] disabled:opacity-60"
+                >
+                    {STATUSES.map((item) => (
+                    <option key={item} value={item}>
+                        {STATUS_LABELS[item]}
+                    </option>
+                    ))}
+                </select>
+
+                {isUpdatingStatus && (
+                    <p className="mt-1 text-xs text-gray-500">Updating status...</p>
+                )}
+
+                {statusError && (
+                    <p role="alert" className="mt-1 text-xs text-red-600">
+                    {statusError}
+                    </p>
+                )}
+                </div>
 
               <DetailItem icon={<CalendarDays size={17} />} label="Submitted">
                 {formatDate(selectedLead.created_at)}

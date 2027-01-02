@@ -9,8 +9,6 @@ import {
 import AdminHeader from "@/components/admin/admin-header";
 import LeadDashboard from "@/components/admin/lead-dashboard";
 
-export const dynamic = "force-dynamic";
-
 export default async function AdminDashboardPage() {
   const cookieStore = await cookies();
   const token = cookieStore.get(getAdminCookieName())?.value;
