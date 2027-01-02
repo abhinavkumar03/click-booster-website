@@ -37,16 +37,23 @@ function createDatabasePool(): Pool {
     queueLimit: 0,
     connectTimeout: 10000,
 
-    ssl:
-      MYSQL_SSL === "true"
-        ? {}
-        : undefined,
+    ssl: MYSQL_SSL === "true" ? {} : undefined,
   });
 }
 
-export const db =
-  globalForMySQL.mysqlPool ?? createDatabasePool();
+export function hasDbConfig(): boolean {
+  return Boolean(
+    process.env.MYSQL_HOST &&
+      process.env.MYSQL_DATABASE &&
+      process.env.MYSQL_USER &&
+      process.env.MYSQL_PASSWORD
+  );
+}
 
-if (process.env.NODE_ENV !== "production") {
-  globalForMySQL.mysqlPool = db;
+export function getDb(): Pool {
+  if (!globalForMySQL.mysqlPool) {
+    globalForMySQL.mysqlPool = createDatabasePool();
+  }
+
+  return globalForMySQL.mysqlPool;
 }

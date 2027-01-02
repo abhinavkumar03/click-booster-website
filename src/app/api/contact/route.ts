@@ -1,8 +1,7 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
-import { db } from "@/lib/db";
+import { getDb, hasDbConfig } from "@/lib/db";
 import { leadSchema } from "@/lib/validations/lead";
 
 const contactApiSchema = leadSchema.extend({
@@ -39,7 +38,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (!hasDbConfig()) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "Enquiry submissions are temporarily unavailable. Please try again later.",
+        },
+        { status: 503 }
+      );
+    }
+
     const data = validation.data;
+    const db = getDb();
 
     await db.execute(
       `INSERT INTO leads (
